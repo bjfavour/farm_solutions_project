@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Subscription</title>
+</head>
+<body>
+
+<h2>Subscription Plans</h2>
+
+<div id="current-sub"></div>
+
+<button onclick="subscribe('monthly')">Subscribe Monthly</button>
+<button onclick="subscribe('quarterly')">Subscribe Quarterly</button>
+<button onclick="subscribe('yearly')">Subscribe Yearly</button>
+
+<script>
+    const apiBase = "/subscription/";
+
+    // CSRF helper for Django
+    function getCookie(name) {
+        const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+        return v ? v[2] : null;
+    }
+
+    async function loadSubscription() {
+        const res = await fetch(apiBase, {
+            method: "GET",
+            credentials: "include"
+        });
+
+        if (res.status === 204) {
+            document.getElementById("current-sub").innerHTML = 
+                "<p><strong>No active subscription</strong></p>";
+            return;
+        }
+
+        const data = await res.json();
+        document.getElementById("current-sub").innerHTML = `
+            <p><strong>Plan:</strong> ${data.plan}</p>
+            <p><strong>Expires:</strong> ${data.expiry_date}</p>
+            <p><strong>Status:</strong> ${data.active ? "Active" : "Expired"}</p>
+        `;
+    }
+
+    async function subscribe(plan) {
+        const res = await fetch(apiBase, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify({ plan: plan })
+        });
+
+        if (res.ok) {
+            alert("Subscription activated!");
+            loadSubscription();
+        } else {
+            alert("Subscription failed.");
+        }
+    }
+
+    loadSubscription();
+</script>
+
+</body>
+</html>
